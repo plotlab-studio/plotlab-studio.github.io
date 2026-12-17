@@ -267,8 +267,7 @@ function App() {
                   <Tooltip cursor={{stroke:"#94a3b8",strokeDasharray:"4 4"}} contentStyle={{border:"1px solid #dbe5ef",borderRadius:12,boxShadow:"0 8px 24px #102a4314"}}/>
                   <ReferenceLine x={0} stroke="#334155" strokeWidth={2}/>
                   <ReferenceLine y={0} stroke="#334155" strokeWidth={2}/>
-                  {kind==="line" && <Line data={ordered} type="linear" dataKey="y" stroke="#2478ce" strokeWidth={3} dot={{r:5,fill:"#2478ce",stroke:"#fff",strokeWidth:2}} activeDot={{r:7}} isAnimationActive={false}/>}
-                  {kind==="scatter" && <Scatter data={ordered} dataKey="y" fill="#2478ce" shape="circle"/>}
+                  {kind === "line" && <Line data={[...ordered].sort((a, b) => a.x - b.x)} type="linear" dataKey="y" stroke="#2478ce" strokeWidth={3} dot={{r:5,fill:"#2478ce",stroke:"#fff",strokeWidth:2}} activeDot={{r:7}} isAnimationActive={false}/>} 
                   {kind==="bar" && <Bar data={ordered} dataKey="y" fill="#2478ce" maxBarSize={42} radius={[5,5,0,0]}/> }
                 </ComposedChart>
               </ResponsiveContainer> : <div className="empty-graph"><div className="empty-icon"><ChartNoAxesCombined size={30}/></div><strong>Your graph will appear here</strong><span>Enter coordinate values and select Generate Graph.</span></div>}
