@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  CartesianGrid, ComposedChart, Line, Scatter, XAxis, YAxis, Tooltip,
+  CartesianGrid, ComposedChart, Line, Scatter, Bar, XAxis, YAxis, Tooltip,
   ResponsiveContainer, ReferenceLine
 } from "recharts";
 import {
@@ -25,7 +25,7 @@ function App() {
   const [title, setTitle] = useState("Temperature vs Resistance");
   const [xLabel, setXLabel] = useState("Temperature (°C)");
   const [yLabel, setYLabel] = useState("Resistance (Ω)");
-  const [kind, setKind] = useState<"line" | "scatter">("line");
+  const [kind, setKind] = useState<"line" | "scatter" | "bar">("line");
   const [quadrant, setQuadrant] = useState<Quadrant>("1");
   const [twoLayout, setTwoLayout] = useState("I-II");
   const [threeLayout, setThreeLayout] = useState("I-II-III");
@@ -83,27 +83,39 @@ function App() {
 
   const ranges = useMemo(() => {
     const data = plotted ?? [];
-    const xs = data.map(p=>p.x), ys = data.map(p=>p.y);
-    let xMin = Math.min(0,...xs), xMax = Math.max(0,...xs);
-    let yMin = Math.min(0,...ys), yMax = Math.max(0,...ys);
-    if (quadrant === "1") { xMin=0; yMin=0; }
-    if (quadrant === "2") {
-      if (twoLayout === "I-II") yMin=0;
-      if (twoLayout === "II-III") xMax=0;
-      if (twoLayout === "III-IV") yMax=0;
-      if (twoLayout === "IV-I") xMin=0;
-    }
-    if (quadrant === "3") {
-      if (threeLayout === "I-II-III") xMin=Math.min(0,...xs), yMax=Math.max(0,...ys);
-      if (threeLayout === "I-II-IV") yMax=Math.max(0,...ys), xMax=Math.max(0,...xs);
-      if (threeLayout === "I-III-IV") xMin=Math.min(0,...xs), yMin=Math.min(0,...ys);
-      if (threeLayout === "II-III-IV") xMax=Math.max(0,...xs), yMin=Math.min(0,...ys);
-    }
-    const pad = (a:number,b:number) => (b-a || Math.max(Math.abs(a),Math.abs(b),1)) * .12;
-    if (xMin === xMax) { xMin -= 1; xMax += 1; } else { xMin -= pad(xMin,xMax); xMax += pad(xMin,xMax); }
-    if (yMin === yMax) { yMin -= 1; yMax += 1; } else { yMin -= pad(yMin,yMax); yMax += pad(yMin,yMax); }
-    if (quadrant === "1") { xMin=0; yMin=0; }
-    return {xMin,xMax,yMin,yMax};
+    const xs = data.map(p => p.x).filter(Number.isFinite);
+    const ys = data.map(p => p.y).filter(Number.isFinite);
+    const extent = (values: number[], axis: "x" | "y") => {
+      let low = Math.min(0, ...values);
+      let high = Math.max(0, ...values);
+      if (low === high) { low -= 1; high += 1; }
+      const span = high - low;
+      low -= span * 0.12;
+      high += span * 0.12;
+      // A four-quadrant plane must always show space on both sides of zero.
+      if (quadrant === "4") {
+        const side = Math.max(Math.abs(low), Math.abs(high), 1);
+        low = Math.min(low, -side * 0.12);
+        high = Math.max(high, side * 0.12);
+      }
+      if (quadrant === "1") low = 0;
+      if (quadrant === "2") {
+        if (twoLayout === "I-II" && axis === "y") low = 0;
+        if (twoLayout === "II-III" && axis === "x") high = 0;
+        if (twoLayout === "I-IV" && axis === "x") low = 0;
+        if (twoLayout === "III-IV" && axis === "y") high = 0;
+      }
+      if (quadrant === "3") {
+        if (threeLayout === "I-II-III" && axis === "y") high = Math.max(high, 0.12 * Math.max(Math.abs(low), 1));
+        if (threeLayout === "I-II-IV" && axis === "y") low = Math.min(low, -0.12 * Math.max(Math.abs(high), 1));
+        if (threeLayout === "I-III-IV" && axis === "x") low = Math.min(low, -0.12 * Math.max(Math.abs(high), 1));
+        if (threeLayout === "II-III-IV" && axis === "x") high = Math.max(high, 0.12 * Math.max(Math.abs(low), 1));
+      }
+      return [low, high] as [number, number];
+    };
+    const [xMin, xMax] = extent(xs, "x");
+    const [yMin, yMax] = extent(ys, "y");
+    return { xMin, xMax, yMin, yMax };
   }, [plotted, quadrant, twoLayout, threeLayout]);
 
   const exportPng = async () => {
@@ -226,6 +238,7 @@ function App() {
               <div className="choice-block"><span className="field-title">Graph Type</span><div className="segmented">
                 <button className={kind==="line"?"selected":""} onClick={()=>setKind("line")}><Activity size={16}/> Line Graph</button>
                 <button className={kind==="scatter"?"selected":""} onClick={()=>setKind("scatter")}><ChartNoAxesCombined size={16}/> Scatter Plot</button>
+                <button className={kind==="bar"?"selected":""} onClick={()=>setKind("bar")}><Activity size={16}/> Bar Graph</button>
               </div></div>
               <div className="choice-block"><span className="field-title">Coordinate Plane</span><div className="quad-grid">
                 {(["1","2","3","4"] as Quadrant[]).map(q=><button key={q} className={`quad-card ${quadrant===q?"active":""}`} onClick={()=>setQuadrant(q)}><strong>{q}</strong><span>{q==="1"?"Quadrant": "Quadrants"}</span></button>)}
@@ -251,7 +264,8 @@ function App() {
                   <ReferenceLine x={0} stroke="#52677d" strokeWidth={1.5}/>
                   <ReferenceLine y={0} stroke="#52677d" strokeWidth={1.5}/>
                   {kind==="line" && <Line data={ordered} type="linear" dataKey="y" stroke="#2478ce" strokeWidth={3} dot={{r:5,fill:"#2478ce",stroke:"#fff",strokeWidth:2}} activeDot={{r:7}} isAnimationActive={false}/>}
-                  <Scatter data={ordered} dataKey="y" fill="#2478ce" shape="circle"/>
+                  {kind==="scatter" && <Scatter data={ordered} dataKey="y" fill="#2478ce" shape="circle"/>}
+                  {kind==="bar" && <Bar data={ordered} dataKey="y" fill="#2478ce" maxBarSize={42} radius={[5,5,0,0]}/> }
                 </ComposedChart>
               </ResponsiveContainer> : <div className="empty-graph"><div className="empty-icon"><ChartNoAxesCombined size={30}/></div><strong>Your graph will appear here</strong><span>Enter coordinate values and select Generate Graph.</span></div>}
             </div>
