@@ -86,18 +86,22 @@ function App() {
     const xs = data.map(p => p.x).filter(Number.isFinite);
     const ys = data.map(p => p.y).filter(Number.isFinite);
     const extent = (values: number[], axis: "x" | "y") => {
+      // Four quadrants means a genuinely two-sided coordinate plane:
+      // give each axis equal room below/above (or left/right) of zero.
+      // This keeps the origin in the centre even when all entered values
+      // happen to be positive or all happen to be negative.
+      if (quadrant === "4") {
+        const maxAbs = Math.max(1, ...values.map(value => Math.abs(value)));
+        const limit = maxAbs * 1.12;
+        return [-limit, limit] as [number, number];
+      }
+
       let low = Math.min(0, ...values);
       let high = Math.max(0, ...values);
       if (low === high) { low -= 1; high += 1; }
       const span = high - low;
       low -= span * 0.12;
       high += span * 0.12;
-      // A four-quadrant plane must always show space on both sides of zero.
-      if (quadrant === "4") {
-        const side = Math.max(Math.abs(low), Math.abs(high), 1);
-        low = Math.min(low, -side * 0.12);
-        high = Math.max(high, side * 0.12);
-      }
       if (quadrant === "1") low = 0;
       if (quadrant === "2") {
         if (twoLayout === "I-II" && axis === "y") low = 0;
@@ -258,11 +262,11 @@ function App() {
               {plotted && plotted.length >= 2 ? <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={ordered} margin={{top:16,right:22,bottom:24,left:12}}>
                   <CartesianGrid stroke="#e8eef5" strokeDasharray="3 5"/>
-                  <XAxis type="number" dataKey="x" domain={xDomain} tick={{fill:"#64748b",fontSize:11}} tickLine={false} axisLine={{stroke:"#aab8c7"}} label={{value:xLabel,position:"insideBottom",offset:-12,fill:"#475569",fontSize:12}}/>
-                  <YAxis type="number" dataKey="y" domain={yDomain} tick={{fill:"#64748b",fontSize:11}} tickLine={false} axisLine={{stroke:"#aab8c7"}} label={{value:yLabel,angle:-90,position:"insideLeft",fill:"#475569",fontSize:12}}/>
+                  <XAxis type="number" dataKey="x" domain={xDomain} tick={{fill:"#64748b",fontSize:11}} tickLine={false} axisLine={false} label={{value:xLabel,position:"insideBottom",offset:-12,fill:"#475569",fontSize:12}}/>
+                  <YAxis type="number" dataKey="y" domain={yDomain} tick={{fill:"#64748b",fontSize:11}} tickLine={false} axisLine={false} label={{value:yLabel,angle:-90,position:"insideLeft",fill:"#475569",fontSize:12}}/>
                   <Tooltip cursor={{stroke:"#94a3b8",strokeDasharray:"4 4"}} contentStyle={{border:"1px solid #dbe5ef",borderRadius:12,boxShadow:"0 8px 24px #102a4314"}}/>
-                  <ReferenceLine x={0} stroke="#52677d" strokeWidth={1.5}/>
-                  <ReferenceLine y={0} stroke="#52677d" strokeWidth={1.5}/>
+                  <ReferenceLine x={0} stroke="#334155" strokeWidth={2}/>
+                  <ReferenceLine y={0} stroke="#334155" strokeWidth={2}/>
                   {kind==="line" && <Line data={ordered} type="linear" dataKey="y" stroke="#2478ce" strokeWidth={3} dot={{r:5,fill:"#2478ce",stroke:"#fff",strokeWidth:2}} activeDot={{r:7}} isAnimationActive={false}/>}
                   {kind==="scatter" && <Scatter data={ordered} dataKey="y" fill="#2478ce" shape="circle"/>}
                   {kind==="bar" && <Bar data={ordered} dataKey="y" fill="#2478ce" maxBarSize={42} radius={[5,5,0,0]}/> }
