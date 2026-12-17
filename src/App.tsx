@@ -262,8 +262,8 @@ function App() {
               {plotted && plotted.length >= 2 ? <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={ordered} margin={{top:16,right:22,bottom:24,left:12}}>
                   <CartesianGrid stroke="#e8eef5" strokeDasharray="3 5"/>
-                  <XAxis type="number" dataKey="x" domain={xDomain} tick={{fill:"#64748b",fontSize:11}} tickLine={false} axisLine={false} label={{value:xLabel,position:"insideBottom",offset:-12,fill:"#475569",fontSize:12}}/>
-                  <YAxis type="number" dataKey="y" domain={yDomain} tick={{fill:"#64748b",fontSize:11}} tickLine={false} axisLine={false} label={{value:yLabel,angle:-90,position:"insideLeft",fill:"#475569",fontSize:12}}/>
+                  <XAxis type="number" dataKey="x" domain={xDomain} tick={{fill:"#64748b",fontSize:11}} tickFormatter={(v) => Math.abs(Number(v)) < 1e-10 ? "0" : Number(Number(v).toPrecision(4)).toString()} tickLine={false} axisLine={false} label={{value:xLabel,position:"insideBottom",offset:-12,fill:"#475569",fontSize:12}}/>
+                  <YAxis type="number" dataKey="y" domain={yDomain} tick={{fill:"#64748b",fontSize:11}} tickFormatter={(v) => Math.abs(Number(v)) < 1e-10 ? "0" : Number(Number(v).toPrecision(4)).toString()} tickLine={false} axisLine={false} label={{value:yLabel,angle:-90,position:"insideLeft",fill:"#475569",fontSize:12}}/>
                   <Tooltip cursor={{stroke:"#94a3b8",strokeDasharray:"4 4"}} contentStyle={{border:"1px solid #dbe5ef",borderRadius:12,boxShadow:"0 8px 24px #102a4314"}}/>
                   <ReferenceLine x={0} stroke="#334155" strokeWidth={2}/>
                   <ReferenceLine y={0} stroke="#334155" strokeWidth={2}/>
